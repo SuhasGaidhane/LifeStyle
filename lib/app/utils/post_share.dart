@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../data/api_config.dart';
 import '../data/models.dart';
 
 String _shareExtFor(String url, {required bool isVideo}) {
@@ -16,9 +17,11 @@ String _shareExtFor(String url, {required bool isVideo}) {
   return 'jpg';
 }
 
-/// Play Store link shared alongside every post.
-const String kAppPlayStoreLink =
-    'https://play.google.com/store/apps/details?id=com.varia.lifestyle&pcampaignid=web_share';
+/// Store link shared alongside every post: App Store on iPhone, Play Store on
+/// Android (Apple rejects iOS apps that point users to Google Play).
+String get kAppPlayStoreLink => Platform.isIOS
+    ? 'https://apps.apple.com/app/id${ApiConfig.iosAppStoreId}'
+    : 'https://play.google.com/store/apps/details?id=com.varia.lifestyle&pcampaignid=web_share';
 
 /// Builds the share caption: uploader details + description + app link.
 String buildPostShareText(PostModel p) {

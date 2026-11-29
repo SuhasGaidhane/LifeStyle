@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../data/api_config.dart';
 import '../data/models.dart';
 import '../routes/app_routes.dart';
 import '../services/api_service.dart';
@@ -31,6 +32,12 @@ class AuthController extends GetxController {
     final mobile = mobileCtrl.text.trim();
     if (mobile.length < 10) {
       _snack('Invalid', 'Please enter a valid mobile number');
+      return;
+    }
+    if (mobile == ApiConfig.reviewMobile) {
+      // App Review demo account: no WhatsApp OTP is sent.
+      otpCtrl.clear();
+      Get.toNamed(AppRoutes.otp, arguments: mobile);
       return;
     }
     isLoading.value = true;
@@ -69,9 +76,14 @@ class AuthController extends GetxController {
       _snack('Invalid', 'Please enter the 6-digit OTP');
       return;
     }
+    final isReview = mobile == ApiConfig.reviewMobile;
+    if (isReview && otp != ApiConfig.reviewOtp) {
+      _snack('Verification failed', 'Invalid OTP');
+      return;
+    }
     isLoading.value = true;
     try {
-      final map = await _api.verifyOtp(mobile, otp);
+      final map = isReview ? await _reviewAccount() : await _api.verifyOtp(mobile, otp);
       final u = UserModel.fromJson(map);
       user.value = u;
       await _session.save(u); // 🔐 store in GetStorage
@@ -84,6 +96,55 @@ class AuthController extends GetxController {
       _snack('Verification failed', e.message);
     } catch (_) {
       _snack('Network error', 'Could not verify OTP.');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  /// Loads the App Review demo account, re-creating it if a reviewer deleted
+  /// it (send-otp auto-registers new numbers).
+  Future<Map<String, dynamic>> _reviewAccount() async {
+    Future<Map<String, dynamic>?> find() async {
+      final list = await _api.getUsers(q: ApiConfig.reviewMobile);
+      for (final e in list) {
+        final j = Map<String, dynamic>.from(e);
+        if ('${j['mobile_number']}' == ApiConfig.reviewMobile) return j;
+      }
+      return null;
+    }
+
+    var user = await find();
+    if (user == null) {
+      await _api.sendOtp(ApiConfig.reviewMobile);
+      user = await find();
+      if (user == null) throw ApiException('Demo account unavailable');
+      await _api.updateUser('${user['id']}', {
+        'full_name': 'App Review',
+        'mobile_number': ApiConfig.reviewMobile,
+        'email': '',
+        'state': 'Maharashtra',
+        'city': 'Mumbai',
+        'user_type': 'End Customer',
+      });
+      user = await find() ?? user;
+    }
+    return user;
+  }
+
+  /// Permanently deletes the logged-in user's account (App Store Guideline
+  /// 5.1.1(v)). Uses DELETE /users/{id}, which also deletes their shops.
+  Future<void> deleteAccount() async {
+    final id = _session.user?.id;
+    if (id == null || id.isEmpty) return;
+    isLoading.value = true;
+    try {
+      await _api.deleteUser(id);
+      await logout();
+      _snack('Account deleted', 'Your account and its data have been deleted.');
+    } on ApiException catch (e) {
+      _snack('Could not delete account', e.message);
+    } catch (_) {
+      _snack('Network error', 'Could not delete your account. Please try again.');
     } finally {
       isLoading.value = false;
     }

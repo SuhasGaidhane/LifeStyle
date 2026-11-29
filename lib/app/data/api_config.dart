@@ -24,6 +24,18 @@ class ApiConfig {
 
   /// Store identifiers used by the "Update Now" button.
   static const String androidPackage = 'com.varia.lifestyle'; // Play Store id
-  static const String iosAppStoreId = '';                     // App Store numeric id, e.g. '1234567890'
+  static const String iosAppStoreId = '6810941305';           // App Store Connect "Apple ID" of Life Style Exposure
+
+  /// Legal pages (GitHub Pages, served from /docs on the main branch).
+  static const String privacyUrl = 'https://vaibhavghugase.github.io/LifeStyle/privacy.html';
+  static const String termsUrl = 'https://vaibhavghugase.github.io/LifeStyle/terms.html';
+
+  /// App Review demo login. Apple's reviewers cannot receive WhatsApp OTPs, so
+  /// this number signs in with a fixed code to the "App Review" demo account.
+  /// 5555500001 cannot be a real Indian mobile number (those start with 6-9),
+  /// so no real person's account is reachable this way. Give both values to
+  /// Apple in App Store Connect → App Review Information → Sign-in required.
+  static const String reviewMobile = '5555500001';
+  static const String reviewOtp = '246810';
 }
 

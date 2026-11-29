@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../controllers/auth_controller.dart';
+import '../../data/api_config.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -77,13 +80,19 @@ class LoginScreen extends StatelessWidget {
                     onTap: c.sendOtp,
                   )),
                   const SizedBox(height: 30),
-                  Text(
-                    'By continuing you agree to our Terms & Privacy Policy',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
-                    ),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('By continuing you agree to our ',
+                          style: GoogleFonts.poppins(
+                              fontSize: 11, color: AppColors.textSecondary)),
+                      _LegalLink('Terms of Use', ApiConfig.termsUrl),
+                      Text(' & ',
+                          style: GoogleFonts.poppins(
+                              fontSize: 11, color: AppColors.textSecondary)),
+                      _LegalLink('Privacy Policy', ApiConfig.privacyUrl),
+                    ],
                   ),
 
                 ],
@@ -97,4 +106,23 @@ class LoginScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tappable link to a legal page (opens in the browser).
+class _LegalLink extends StatelessWidget {
+  final String label;
+  final String url;
+  const _LegalLink(this.label, this.url);
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+        child: Text(label,
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              color: AppColors.gold,
+              fontWeight: FontWeight.w600,
+              decoration: TextDecoration.underline,
+            )),
+      );
 }

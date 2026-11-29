@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 
 import '../data/models.dart';
 import '../routes/app_routes.dart';
@@ -34,13 +35,107 @@ class PostController extends GetxController {
     isLoading.value = true;
     try {
       final list = await _api.getPosts(viewerId: _session.userId);
-      posts.value =
-          list.map((e) => PostModel.fromJson(Map<String, dynamic>.from(e))).toList();
+      posts.value = list
+          .map((e) => PostModel.fromJson(Map<String, dynamic>.from(e)))
+          .where(_isVisible)
+          .toList();
     } catch (_) {
       // keep existing on failure
     } finally {
       isLoading.value = false;
     }
+    _sendPendingReports();
+  }
+
+  // ------------------------------------------------- report / block
+  // Reported posts and blocked users are hidden on this device straight away
+  // and stay hidden across launches (per logged-in user). Reports that cannot
+  // reach the server are queued and retried on the next feed load, so none
+  // are lost.
+  final _box = GetStorage();
+  String get _kHidden => 'hidden_post_ids_$_uid';
+  String get _kBlocked => 'blocked_user_ids_$_uid';
+  String get _kPending => 'pending_reports_$_uid';
+
+  Set<String> _readSet(String key) =>
+      ((_box.read(key) as List?) ?? const []).map((e) => '$e').toSet();
+  Future<void> _addToSet(String key, String value) =>
+      _box.write(key, (_readSet(key)..add(value)).toList());
+
+  bool _isVisible(PostModel p) =>
+      !_readSet(_kHidden).contains(p.id) && !_readSet(_kBlocked).contains(p.userId);
+
+  bool isOwnPost(PostModel p) => _session.user?.id == p.userId;
+
+  /// Reports go through the existing Contact endpoint (POST /contact), so
+  /// they appear in the admin panel's contact messages with the subject
+  /// "Post report". No extra backend work is needed.
+  Future<void> reportPost(PostModel p, String reason, {String details = ''}) async {
+    await _addToSet(_kHidden, p.id);
+    posts.removeWhere((x) => x.id == p.id);
+    final report = {
+      'post_id': p.id,
+      'author_id': p.userId,
+      'author_name': p.userName,
+      'reason': reason,
+      'details': details,
+    };
+    try {
+      await _sendReport(report);
+    } catch (_) {
+      final pending = List<Map>.from((_box.read(_kPending) as List?) ?? const []);
+      pending.add(report);
+      await _box.write(_kPending, pending);
+    }
+    Get.snackbar('Thanks for reporting',
+        'The post is hidden for you and our team will review it.',
+        snackPosition: SnackPosition.BOTTOM);
+  }
+
+  Future<void> _sendReport(Map r) async {
+    final u = _session.user;
+    final mobile = u?.mobile ?? '';
+    await _api.submitContact({
+      'user_id': _uid,
+      'name': (u?.name.isNotEmpty ?? false) ? u!.name : 'App user $_uid',
+      'mobile_number': mobile,
+      'email': '$mobile@lifestyle.app', // backend requires an email
+      'subject': 'Post report: ${r['reason']}',
+      'message': 'REPORTED POST\n'
+          'Post ID: ${r['post_id']}\n'
+          'Posted by: ${r['author_name']} (user ID ${r['author_id']})\n'
+          'Reason: ${r['reason']}\n'
+          'Details: ${(r['details'] ?? '').toString().isEmpty ? '-' : r['details']}\n'
+          'Reported by user ID: $_uid',
+    });
+  }
+
+  Future<void> _sendPendingReports() async {
+    final pending = List<Map>.from((_box.read(_kPending) as List?) ?? const []);
+    if (pending.isEmpty || _uid == 0) return;
+    final failed = <Map>[];
+    for (final r in pending) {
+      try {
+        await _sendReport(r);
+      } catch (_) {
+        failed.add(r);
+      }
+    }
+    await _box.write(_kPending, failed);
+  }
+
+  Future<void> blockUser(PostModel p) async {
+    await _addToSet(_kBlocked, p.userId);
+    posts.removeWhere((x) => x.userId == p.userId);
+    final target = int.tryParse(p.userId) ?? 0;
+    if (p.following) {
+      try {
+        await _api.unfollow(_uid, target);
+      } catch (_) {}
+      loadFollowing();
+    }
+    Get.snackbar('Blocked', 'You will no longer see posts from ${p.userName}.',
+        snackPosition: SnackPosition.BOTTOM);
   }
 
   /// The logged-in user's "Following" list — drives the stories strip.
