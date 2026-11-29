@@ -46,7 +46,9 @@ env:
 jobs:
   ios:
     name: Build, sign and upload
-    runs-on: macos-latest
+    # Xcode 27 image (iOS 27 SDK), required for uploads from April 2027 (ITMS-90725).
+    # If it ever breaks the build, macos-latest still works until then.
+    runs-on: xcode-27
     timeout-minutes: 60
 
     steps:
