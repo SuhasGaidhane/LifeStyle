@@ -173,10 +173,22 @@ jobs:
 
       - name: Build signed IPA
         run: |
-          flutter build ipa --release \
-            --build-name="$BUILD_NAME" \
-            --build-number="$BUILD_NUMBER" \
-            --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
+          set -o pipefail
+          log="$RUNNER_TEMP/flutter-build.log"
+          if ! flutter build ipa --release --verbose \
+              --build-name="$BUILD_NAME" \
+              --build-number="$BUILD_NUMBER" \
+              --export-options-plist="$RUNNER_TEMP/ExportOptions.plist" > "$log" 2>&1; then
+            # Flutter hides Xcode's real errors; print them from the verbose log.
+            echo "::group::Last 60 lines of the build log"
+            tail -n 60 "$log"
+            echo "::endgroup::"
+            echo "Xcode errors:"
+            grep -E "error:|\*\* ARCHIVE FAILED|The following build commands failed" "$log" \
+              | grep -v "Target Integrity" | sort -u | head -n 60
+            exit 1
+          fi
+          tail -n 15 "$log"
 
       - name: Keep the IPA for 7 days
         uses: actions/upload-artifact@v4
