@@ -9,9 +9,24 @@ TestFlight automatically.
 |---|---|
 | Bundle ID | `com.varia.lifestyle` |
 | Apple team ID | `C5RQGRY926` |
-| Signing files folder (local, never commit) | `C:\Users\PC i5\ios-signing` (`~/ios-signing` in Git Bash) |
+| Signing files (private pack, never commit) | the handed-over `ios-signing` folder; the script's default location is `~/ios-signing` |
 | Distribution certificate expires | 29 Nov 2027 |
 | Provisioning profile `LifeStyle App Store` expires | 29 Nov 2027 |
+
+### Build environment
+
+| | |
+|---|---|
+| Runner | `runs-on: xcode-27` (GitHub's Xcode 27 image, macOS 27, arm64) |
+| Flutter | `FLUTTER_VERSION` in the workflow (3.41.4) |
+| iOS minimum | 15.0: in `project.pbxproj`, and `ios/Podfile` raises every plugin pod to 15.0 |
+| Devices | iPhone only (`TARGETED_DEVICE_FAMILY = 1`) |
+| Signing | the workflow switches Release to manual signing on the runner only (`.github/scripts/ios_configure_project.rb`); the committed project keeps automatic signing |
+
+When Apple requires a newer SDK (it emails ITMS-90725 warnings months ahead), change
+`runs-on` to the newer GitHub Xcode image, for example `xcode-28`. If a new Xcode refuses old
+deployment targets, raise the number in `ios/Podfile`, `project.pbxproj` and
+`ios/Flutter/AppFrameworkInfo.plist` together.
 
 ---
 
@@ -21,6 +36,8 @@ TestFlight automatically.
 2. Leave the inputs blank to use the version from `pubspec.yaml`. The build
    number is the pubspec build number plus the run number, so it goes up on
    every run. Untick **Upload** to only test building and signing.
+   For a store release, enter the same build number you set in
+   `ApiConfig.iosBuildNumber` (see [HANDOVER.md](HANDOVER.md#in-app-update-prompt)).
 3. The run takes about 15–25 minutes. The signed `.ipa` is also kept as a run
    artifact for 7 days.
 4. Apple processes the upload for another 5–30 minutes, then it shows in
@@ -114,10 +131,16 @@ When the certificate or profile expires the workflow stops with a clear error.
 
 - **Profile only:** edit or regenerate it on developer.apple.com, download, run
   `scripts/ios_signing.sh profile <file>` and update `IOS_PROVISION_PROFILE_BASE64`.
-- **Certificate:** move the old `~/ios-signing` folder aside, repeat steps 2–3,
-  and update the three `IOS_*` secrets. The profile must include the new
-  certificate.
-- The API key does not expire; revoke and recreate it only if it leaks.
+- **Certificate:** run the script with a fresh folder
+  (`IOS_SIGNING_DIR=~/ios-signing-2027 scripts/ios_signing.sh csr`), repeat
+  steps 2–3, and update the three `IOS_*` secrets. The profile must include the
+  new certificate. This also works if the old private key is lost: you just
+  create a new certificate. Apple allows a few distribution certificates per
+  team, so revoke unused old ones.
+- The API key does not expire; revoke and recreate it only if it leaks, then
+  update the three `APPSTORE_API_*` secrets.
+- **New owner without the private pack:** repeat steps 2–5 from scratch. Nothing
+  in the repo depends on the old files.
 
 ## Troubleshooting
 
@@ -130,10 +153,14 @@ When the certificate or profile expires the workflow stops with a clear error.
 | `profile has no Push Notifications` (warning) | Enable Push for the App ID, regenerate the profile. |
 | Upload rejected: build number already used | Run again (the number increases) or enter a higher build number. |
 | Upload: authentication failed | Check the three `APPSTORE_API_*` secrets; the key needs App Manager access. |
+| Build signed IPA fails | Read the **Xcode errors** list the step prints (the full log is in the step output). |
+| `IPHONEOS_DEPLOYMENT_TARGET is set to 9.0/12.0 … supported 15.0 to 27.x` | A pod targets an old iOS. Keep the `post_install` block in `ios/Podfile`; raise its number if a newer Xcode needs it. |
+| `pod install` errors after adding a plugin | The plugin may need a higher iOS version: raise `platform :ios` in `ios/Podfile`. |
+| Apple email "ITMS-90683 missing purpose string" | A plugin uses a privacy-sensitive API: add the named key with a clear sentence to `ios/Runner/Info.plist`. |
 
 ## Keep safe
 
-`~/ios-signing` holds the signing private key and the `.p8` API key, which
+The signing folder holds the signing private key and the `.p8` API key, which
 cannot be downloaded again. Back it up somewhere encrypted (password manager or
 encrypted drive), never commit it, and delete the copies of
 `AuthKey_*.p8`, `distribution.cer` and `aps.cer` from Downloads.
