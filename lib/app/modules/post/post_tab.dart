@@ -726,14 +726,17 @@ class _PostCardState extends State<_PostCard> {
                   filled: true,
                   onTap: () => _call(p.contactNumber),
                 ),
-                // IconButton(
-                //   onPressed: () => _showMoreSheet(context, p),
-                //   icon: const Icon(Icons.more_horiz,
-                //       size: 20, color: AppColors.textSecondary),
-                //   padding: EdgeInsets.zero,
-                //   constraints: const BoxConstraints(
-                //       minWidth: 32, minHeight: 32),
-                // ),
+                // Share / Report / Block menu (Report + Block are required by
+                // App Store Guideline 1.2 for user-generated content).
+                IconButton(
+                  onPressed: () => _showMoreSheet(context, p),
+                  tooltip: 'More options',
+                  icon: const Icon(Icons.more_horiz,
+                      size: 20, color: AppColors.textSecondary),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                      minWidth: 32, minHeight: 32),
+                ),
               ],
             ),
           ),
@@ -1291,27 +1294,39 @@ class _PostMoreSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = Get.find<PostController>();
+    final isMine = c.isOwnPost(post);
     final items = [
       _SheetItem(icon: Icons.share_outlined, label: 'Share', onTap: () {
         Navigator.pop(context);
         sharePostWithMedia(post);
       }),
-      _SheetItem(icon: Icons.link, label: 'Copy link', onTap: () {
-        Navigator.pop(context);
-        Get.snackbar('Copied', 'Link copied to clipboard',
-            snackPosition: SnackPosition.BOTTOM);
-      }),
-      _SheetItem(
-          icon: Icons.person_off_outlined,
-          label: 'Unfollow ${post.userName}',
-          onTap: () {
-            Navigator.pop(context);
-          }),
-      _SheetItem(
-          icon: Icons.flag_outlined,
-          label: 'Report',
-          danger: true,
-          onTap: () => Navigator.pop(context)),
+      if (!isMine && post.following)
+        _SheetItem(
+            icon: Icons.person_remove_outlined,
+            label: 'Unfollow ${post.userName}',
+            onTap: () {
+              Navigator.pop(context);
+              c.toggleFollow(post.id);
+            }),
+      if (!isMine)
+        _SheetItem(
+            icon: Icons.flag_outlined,
+            label: 'Report post',
+            danger: true,
+            onTap: () {
+              Navigator.pop(context);
+              _ReportSheet.show(context, post);
+            }),
+      if (!isMine)
+        _SheetItem(
+            icon: Icons.block,
+            label: 'Block ${post.userName}',
+            danger: true,
+            onTap: () {
+              Navigator.pop(context);
+              _confirmBlock(context, post);
+            }),
     ];
 
     return Container(
@@ -1351,6 +1366,168 @@ class _PostMoreSheet extends StatelessWidget {
             onTap: it.onTap,
           )),
         ],
+      ),
+    );
+  }
+}
+
+void _confirmBlock(BuildContext context, PostModel post) {
+  showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('Block ${post.userName}?'),
+      content: const Text(
+          "You won't see their posts any more. They won't be told you blocked them."),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () {
+            Navigator.pop(ctx);
+            Get.find<PostController>().blockUser(post);
+          },
+          child: const Text('Block', style: TextStyle(color: AppColors.error)),
+        ),
+      ],
+    ),
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REPORT SHEET (App Store Guideline 1.2: report objectionable content)
+// ─────────────────────────────────────────────────────────────────────────────
+class _ReportSheet extends StatefulWidget {
+  final PostModel post;
+  const _ReportSheet({required this.post});
+
+  static void show(BuildContext context, PostModel post) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ReportSheet(post: post),
+    );
+  }
+
+  @override
+  State<_ReportSheet> createState() => _ReportSheetState();
+}
+
+class _ReportSheetState extends State<_ReportSheet> {
+  static const _reasons = [
+    'Spam or misleading',
+    'Nudity or sexual content',
+    'Hate speech or symbols',
+    'Violence or dangerous content',
+    'Harassment or bullying',
+    'Scam or fraud',
+    'Intellectual property violation',
+    'Something else',
+  ];
+
+  String? _reason;
+  bool _sending = false;
+  final _details = TextEditingController();
+
+  @override
+  void dispose() {
+    _details.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_reason == null || _sending) return;
+    setState(() => _sending = true);
+    final nav = Navigator.of(context);
+    await Get.find<PostController>()
+        .reportPost(widget.post, _reason!, details: _details.text.trim());
+    nav.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.bg,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardBorder,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                Text('Report post',
+                    style: GoogleFonts.dmSans(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary)),
+                const SizedBox(height: 4),
+                Text('Why are you reporting this post? Your report is anonymous.',
+                    style: GoogleFonts.dmSans(
+                        fontSize: 12.5, color: AppColors.textSecondary)),
+                const SizedBox(height: 8),
+                ..._reasons.map((r) => ListTile(
+                      onTap: () => setState(() => _reason = r),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        _reason == r
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                        color: _reason == r ? AppColors.gold : AppColors.textMuted,
+                        size: 20,
+                      ),
+                      title: Text(r,
+                          style: GoogleFonts.dmSans(
+                              fontSize: 13.5, color: AppColors.textPrimary)),
+                    )),
+                TextField(
+                  controller: _details,
+                  maxLines: 2,
+                  maxLength: 300,
+                  decoration: const InputDecoration(
+                    hintText: 'Add details (optional)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _reason == null || _sending ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.error,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    child: _sending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white))
+                        : const Text('Submit report'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

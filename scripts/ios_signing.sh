@@ -31,7 +31,8 @@ case "${1:-}" in
     email="${IOS_CSR_EMAIL:-$(git config user.email || true)}"
     name="${IOS_CSR_NAME:-$(git config user.name || echo 'iOS Distribution')}"
     openssl genrsa -out "$key" 2048 2>/dev/null
-    openssl req -new -key "$key" -out "$dir/ios_distribution.csr" \
+    # Stops Git Bash on Windows turning the subject into a path (no effect elsewhere).
+    MSYS2_ARG_CONV_EXCL='/emailAddress=' openssl req -new -key "$key" -out "$dir/ios_distribution.csr" \
       -subj "/emailAddress=${email}/CN=${name}/C=IN"
     echo "Private key: $key   (keep this safe)"
     echo "CSR:         $dir/ios_distribution.csr   (upload this to Apple)"

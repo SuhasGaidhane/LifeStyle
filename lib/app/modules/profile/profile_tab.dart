@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../controllers/auth_controller.dart';
+import '../../data/api_config.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -100,6 +103,18 @@ class ProfileTab extends StatelessWidget {
               label: 'Contact Us',
               onTap: () => Get.toNamed(AppRoutes.contactUs),
             ),
+            _MenuItem(
+              icon: Icons.privacy_tip_outlined,
+              label: 'Privacy Policy',
+              onTap: () => launchUrl(Uri.parse(ApiConfig.privacyUrl),
+                  mode: LaunchMode.externalApplication),
+            ),
+            _MenuItem(
+              icon: Icons.description_outlined,
+              label: 'Terms of Use',
+              onTap: () => launchUrl(Uri.parse(ApiConfig.termsUrl),
+                  mode: LaunchMode.externalApplication),
+            ),
 
             const SizedBox(height: 20),
 
@@ -117,6 +132,28 @@ class ProfileTab extends StatelessWidget {
               label: 'Logout',
               onTap: auth.logout,
               danger: true,
+            ),
+            _MenuItem(
+              icon: Icons.delete_forever_outlined,
+              label: 'Delete Account',
+              danger: true,
+              onTap: () => Get.dialog(AlertDialog(
+                title: const Text('Delete your account?'),
+                content: const Text(
+                    'This permanently deletes your account, your shops and your '
+                    'profile. It cannot be undone.'),
+                actions: [
+                  TextButton(onPressed: Get.back, child: const Text('Cancel')),
+                  TextButton(
+                    onPressed: () {
+                      Get.back();
+                      auth.deleteAccount();
+                    },
+                    child: const Text('Delete',
+                        style: TextStyle(color: Colors.red)),
+                  ),
+                ],
+              )),
             ),
 
             const SizedBox(height: 32),

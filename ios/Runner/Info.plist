@@ -6,6 +6,10 @@
 	<!-- Location — geolocator (auto-detect shop coordinates) -->
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location is used to auto-detect your shop's coordinates.</string>
+	<!-- Required by App Store because geolocator references the "Always" API (ITMS-90683).
+	     The app only asks for When-In-Use access. -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Your location is used to auto-detect your shop's coordinates. Lifestyle only uses your location while you are using the app.</string>
 	<!-- Camera — image_picker "Camera" option + image editor -->
 	<key>NSCameraUsageDescription</key>
 	<string>Camera access lets you take photos for your shop, products, posts and profile.</string>
@@ -36,6 +40,10 @@
 		<string>gpay</string>
 		<string>whatsapp</string>
 	</array>
+	<!-- Export compliance: the app only uses standard HTTPS/OS encryption (exempt),
+	     so App Store Connect stops asking the encryption question for every build. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
