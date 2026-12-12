@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifestyle/app/data/api_config.dart';
+import 'package:lifestyle/app/utils/content_filter.dart';
 
 void main() {
   group('App Review compliance', () {
@@ -52,6 +53,16 @@ void main() {
       final delegate = File('ios/Runner/AppDelegate.swift').readAsStringSync();
       expect(delegate, contains('FlutterImplicitEngineDelegate'));
       expect(delegate, contains('engineBridge.pluginRegistry'));
+    });
+
+    test('objectionable words are filtered from posts and comments (1.2)', () {
+      for (final bad in ['what the FUCK', 'sh1t post', 'fuuuck', 'tu chutiya hai', 'B@stard', 'रंडी']) {
+        expect(ContentFilter.isObjectionable(bad), isTrue, reason: bad);
+      }
+      for (final ok in ['Best salon in Scunthorpe', 'Classic interiors', 'Nude lipstick shades',
+          'Unisex salon', 'New shop opening in Pune!', 'Assam tea', 'Pet shop for kutta lovers']) {
+        expect(ContentFilter.isObjectionable(ok), isFalse, reason: ok);
+      }
     });
 
     test('iOS share links do not point to Google Play', () {

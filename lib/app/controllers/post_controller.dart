@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../routes/app_routes.dart';
 import '../services/api_service.dart';
 import '../services/session_service.dart';
+import '../utils/content_filter.dart';
 import 'home_controller.dart';
 
 class PostController extends GetxController {
@@ -236,6 +237,11 @@ class PostController extends GetxController {
 
   Future<bool> addComment(String postId, String text) async {
     if (text.trim().isEmpty) return false;
+    if (ContentFilter.isObjectionable(text)) {
+      Get.snackbar('Not allowed', ContentFilter.message,
+          snackPosition: SnackPosition.BOTTOM);
+      return false;
+    }
     try {
       await _api.addComment(postId, _uid, text.trim());
       final i = posts.indexWhere((p) => p.id == postId);
@@ -271,6 +277,11 @@ class PostController extends GetxController {
     }
     if (_uid == 0) {
       Get.snackbar('Not logged in', 'Please log in again',
+          snackPosition: SnackPosition.BOTTOM);
+      return;
+    }
+    if (ContentFilter.isObjectionable(description)) {
+      Get.snackbar('Not allowed', ContentFilter.message,
           snackPosition: SnackPosition.BOTTOM);
       return;
     }
