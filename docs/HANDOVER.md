@@ -31,8 +31,10 @@ of urban lifestyle shops, professionals and products in India.
 | Apple developer team | `C5RQGRY926` |
 | Firebase project | `lifestyle-exposure` (push notifications) |
 | Backend API | `https://dev.variaindia.com` (PHP REST API, not in this repo) |
-| Privacy policy | <https://dev.variaindia.com/privacy-policy.html> (listed in App Store Connect); also `docs/privacy.html`, served by GitHub Pages |
-| Terms of use | <https://vaibhavghugase.github.io/LifeStyle/terms.html> (from `docs/terms.html`) |
+| Privacy policy | <https://vaibhavghugase.github.io/lifestyle-policies/privacy.html> (App Store Connect and the app) |
+| Terms of use | <https://vaibhavghugase.github.io/lifestyle-policies/terms.html> |
+| Support / account deletion | <https://vaibhavghugase.github.io/lifestyle-policies/support.html>, `…/delete-account.html` |
+| Policy pages repo | `vaibhavghugase/lifestyle-policies` (GitHub Pages from `main`). Edit the pages there; `docs/*.html` here are old copies. |
 
 ---
 
