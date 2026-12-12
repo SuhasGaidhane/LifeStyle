@@ -20,7 +20,7 @@ class ApiConfig {
   /// Current build number of THIS app, per platform. Bump on every release
   /// so the update dialog fires when the server has a higher build_number.
   static const int androidBuildNumber = 15;
-  static const int iosBuildNumber = 1;
+  static const int iosBuildNumber = 20;
 
   /// Store identifiers used by the "Update Now" button.
   static const String androidPackage = 'com.varia.lifestyle'; // Play Store id

@@ -1,0 +1,117 @@
+# iOS simulator test: runs the real app on the same device and iOS version App
+# Review uses (iPhone 17 Pro Max, newest iOS on the Xcode image), signs in with
+# the App Review demo account and opens the main screens.
+#
+# It fails if the app crashes or a main flow breaks, and uploads App Store
+# screenshots (6.9" display, 1320 × 2868) as the "app-store-screenshots" artifact.
+#
+# Start it from GitHub → Actions → "iOS simulator test" → Run workflow.
+# No secrets or signing needed. Run it before every App Store release.
+
+name: iOS simulator test
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: "Simulator device type"
+        required: false
+        default: "iPhone 17 Pro Max"
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.41.4" # keep in step with ios-app-store.yml
+
+jobs:
+  simulator:
+    name: Launch, demo login, screenshots
+    runs-on: xcode-27
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Select newest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Unit tests
+        run: |
+          flutter pub get
+          flutter test
+
+      - name: Boot simulator
+        env:
+          DEVICE: ${{ inputs.device || 'iPhone 17 Pro Max' }}
+        run: |
+          set -euo pipefail
+          runtime=$(xcrun simctl list runtimes -j | python3 -c '
+          import json,sys
+          rs=[r for r in json.load(sys.stdin)["runtimes"] if r.get("isAvailable") and r["platform"]=="iOS"]
+          rs.sort(key=lambda r: [int(x) for x in r["version"].split(".")])
+          print(rs[-1]["identifier"])')
+          echo "Runtime: $runtime"
+          udid=$(xcrun simctl create "LSE test" "$DEVICE" "$runtime")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          # Clean App Store-style status bar.
+          xcrun simctl status_bar "$udid" override --time "9:41" --dataNetwork wifi \
+            --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 \
+            --batteryState charged --batteryLevel 100 || true
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+          echo "Simulator: **$DEVICE**, $(xcrun simctl list runtimes | grep "$runtime" | head -n1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run app on simulator (demo login + main screens)
+        env:
+          SHOT_DIR: ${{ github.workspace }}/screenshots
+        run: |
+          set -o pipefail
+          flutter drive \
+            --driver=test_driver/integration_test.dart \
+            --target=integration_test/app_test.dart \
+            --dart-define=SKIP_PUSH_SETUP=true \
+            -d "$SIM_UDID" 2>&1 | tee drive.log
+
+      - name: Simulator screenshot and crash reports
+        if: always()
+        run: |
+          mkdir -p screenshots crashes
+          xcrun simctl io "$SIM_UDID" screenshot screenshots/zz_final_simulator.png || true
+          cp ~/Library/Logs/DiagnosticReports/Runner* crashes/ 2>/dev/null || true
+          if ls crashes/* >/dev/null 2>&1; then
+            echo "::error::The app crashed on the simulator — see the crash-reports artifact."
+            echo "### ❌ Crash reports found" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          for f in screenshots/*.png; do
+            [ -f "$f" ] && echo "- $(basename "$f"): $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/{printf "%s ", $2}')" >> "$GITHUB_STEP_SUMMARY"
+          done
+          test -z "$(ls crashes)"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots
+          path: screenshots/
+          if-no-files-found: ignore
+
+      - name: Upload logs and crash reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crash-reports
+          path: |
+            crashes/
+            drive.log
+          if-no-files-found: ignore

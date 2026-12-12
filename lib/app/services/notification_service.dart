@@ -39,6 +39,9 @@ class NotificationService extends GetxService {
   /// Fully guarded — any failure (missing config, no Play Services) is
   /// swallowed so it never blocks app startup.
   Future<NotificationService> init() async {
+    // Simulator UI test only (--dart-define=SKIP_PUSH_SETUP=true): the system
+    // permission alert would cover the screens. Never set for store builds.
+    if (const bool.fromEnvironment('SKIP_PUSH_SETUP')) return this;
     try {
       final messaging = FirebaseMessaging.instance;
 

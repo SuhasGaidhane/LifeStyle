@@ -1,30 +1,62 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// Guards for settings App Review depends on. If one of these fails, the
+// release is likely to be rejected — see docs/HANDOVER.md section 5.
 
-import 'package:flutter/material.dart';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:lifestyle/main.dart';
+import 'package:lifestyle/app/data/api_config.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget( LifeStyleExposureApp());
+  group('App Review compliance', () {
+    test('demo login cannot belong to a real Indian mobile number', () {
+      expect(ApiConfig.reviewMobile, hasLength(10));
+      expect(RegExp(r'^[6-9]').hasMatch(ApiConfig.reviewMobile), isFalse);
+      expect(ApiConfig.reviewOtp, hasLength(6));
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('server and legal pages use HTTPS (App Transport Security)', () {
+      for (final url in [
+        ApiConfig.baseUrl,
+        ApiConfig.rootUrl,
+        ApiConfig.privacyUrl,
+        ApiConfig.termsUrl,
+      ]) {
+        expect(Uri.parse(url).scheme, 'https', reason: url);
+      }
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('App Store id is set for iOS share and update links', () {
+      expect(ApiConfig.iosAppStoreId, matches(RegExp(r'^\d+$')));
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('Info.plist has a purpose string for every sensitive permission', () {
+      final plist = File('ios/Runner/Info.plist').readAsStringSync();
+      for (final key in [
+        'NSCameraUsageDescription',
+        'NSPhotoLibraryUsageDescription',
+        'NSPhotoLibraryAddUsageDescription',
+        'NSMicrophoneUsageDescription',
+        'NSLocationWhenInUseUsageDescription',
+        'NSLocationAlwaysAndWhenInUseUsageDescription',
+      ]) {
+        expect(plist, contains('<key>$key</key>'), reason: key);
+      }
+      expect(plist, contains('<key>ITSAppUsesNonExemptEncryption</key>'));
+      expect(plist, isNot(contains('NSAllowsArbitraryLoads')));
+    });
+
+    test('UIScene lifecycle is adopted (iOS 27 stops apps without it)', () {
+      final plist = File('ios/Runner/Info.plist').readAsStringSync();
+      expect(plist, contains('<key>UIApplicationSceneManifest</key>'));
+      expect(plist, contains('<string>FlutterSceneDelegate</string>'));
+      final delegate = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+      expect(delegate, contains('FlutterImplicitEngineDelegate'));
+      expect(delegate, contains('engineBridge.pluginRegistry'));
+    });
+
+    test('iOS share links do not point to Google Play', () {
+      final share = File('lib/app/utils/post_share.dart').readAsStringSync();
+      expect(share, contains('apps.apple.com'));
+    });
   });
 }
