@@ -9,6 +9,7 @@ import '../routes/app_routes.dart';
 import '../services/api_service.dart';
 import '../services/session_service.dart';
 import '../utils/content_filter.dart';
+import '../utils/store_policy.dart';
 import 'home_controller.dart';
 
 class PostController extends GetxController {
@@ -302,8 +303,11 @@ class PostController extends GetxController {
     } on ApiException catch (e) {
       if (e.statusCode == 403) {
         // No premium access -> do NOT upload; send the user to Add Shop.
-        Get.snackbar('Premium Access Required',
-            'List at least one shop on the portal to unlock posting.',
+        Get.snackbar(
+            isAppStoreBuild ? 'For listed businesses' : 'Premium Access Required',
+            isAppStoreBuild
+                ? 'Posting is for businesses listed in the directory. Send a listing request from Add Shop.'
+                : 'List at least one shop on the portal to unlock posting.',
             snackPosition: SnackPosition.BOTTOM,
             duration: const Duration(seconds: 2));
         Get.offNamed(AppRoutes.addShop);
