@@ -8,6 +8,8 @@ import '../data/models.dart';
 import '../routes/app_routes.dart';
 import '../services/api_service.dart';
 import '../services/session_service.dart';
+import '../utils/content_filter.dart';
+import '../utils/store_policy.dart';
 import 'home_controller.dart';
 
 class PostController extends GetxController {
@@ -236,6 +238,11 @@ class PostController extends GetxController {
 
   Future<bool> addComment(String postId, String text) async {
     if (text.trim().isEmpty) return false;
+    if (ContentFilter.isObjectionable(text)) {
+      Get.snackbar('Not allowed', ContentFilter.message,
+          snackPosition: SnackPosition.BOTTOM);
+      return false;
+    }
     try {
       await _api.addComment(postId, _uid, text.trim());
       final i = posts.indexWhere((p) => p.id == postId);
@@ -274,6 +281,11 @@ class PostController extends GetxController {
           snackPosition: SnackPosition.BOTTOM);
       return;
     }
+    if (ContentFilter.isObjectionable(description)) {
+      Get.snackbar('Not allowed', ContentFilter.message,
+          snackPosition: SnackPosition.BOTTOM);
+      return;
+    }
     isUploading.value = true;
     try {
       await _api.uploadPost(userId: _uid, description: description.trim(), media: media);
@@ -291,8 +303,11 @@ class PostController extends GetxController {
     } on ApiException catch (e) {
       if (e.statusCode == 403) {
         // No premium access -> do NOT upload; send the user to Add Shop.
-        Get.snackbar('Premium Access Required',
-            'List at least one shop on the portal to unlock posting.',
+        Get.snackbar(
+            isAppStoreBuild ? 'For listed businesses' : 'Premium Access Required',
+            isAppStoreBuild
+                ? 'Posting is for businesses listed in the directory. Send a listing request from Add Shop.'
+                : 'List at least one shop on the portal to unlock posting.',
             snackPosition: SnackPosition.BOTTOM,
             duration: const Duration(seconds: 2));
         Get.offNamed(AppRoutes.addShop);

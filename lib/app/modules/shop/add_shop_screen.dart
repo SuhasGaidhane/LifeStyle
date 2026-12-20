@@ -6,6 +6,7 @@ import '../../controllers/location_controller.dart';
 import '../../controllers/services_controller.dart';
 import '../../controllers/shop_controller.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/store_policy.dart';
 import '../../widgets/common_widgets.dart';
 
 class AddShopScreen extends StatefulWidget {
@@ -109,7 +110,9 @@ class _AddShopScreenState extends State<AddShopScreen> {
             _sectionTitle('Select Type of Service'),
             const SizedBox(height: 6),
             Obx(() => Text(
-                  c.existingShops.value > 0
+                  isAppStoreBuild
+                      ? 'Choose the services your business offers. Our team will contact you to set up your listing.'
+                      : c.existingShops.value > 0
                       ? 'You already have a shop — each additional service is ₹1000.'
                       : 'First service ₹3000, every additional service +₹1000.',
                   style: GoogleFonts.poppins(
@@ -162,8 +165,8 @@ class _AddShopScreenState extends State<AddShopScreen> {
                   }).toList(),
                 )),
             const SizedBox(height: 24),
-            // Pricing summary card
-            Obx(() => Container(
+            // Pricing summary card (not on iOS: no prices, App Store 3.1.1)
+            if (!isAppStoreBuild) Obx(() => Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -233,11 +236,13 @@ class _AddShopScreenState extends State<AddShopScreen> {
                   ),
                 )),
             const SizedBox(height: 22),
-            GradientButton(
-              label: 'Continue to Payment',
-              icon: Icons.arrow_forward,
-              onTap: c.goToPayment,
-            ),
+            Obx(() => GradientButton(
+              label: isAppStoreBuild
+                  ? (c.isSubmitting.value ? 'Sending…' : 'Send Listing Request')
+                  : 'Continue to Payment',
+              icon: isAppStoreBuild ? Icons.send : Icons.arrow_forward,
+              onTap: c.isSubmitting.value ? () {} : c.goToPayment,
+            )),
             const SizedBox(height: 32),
           ],
         ),

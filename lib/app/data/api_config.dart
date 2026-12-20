@@ -20,15 +20,15 @@ class ApiConfig {
   /// Current build number of THIS app, per platform. Bump on every release
   /// so the update dialog fires when the server has a higher build_number.
   static const int androidBuildNumber = 15;
-  static const int iosBuildNumber = 1;
+  static const int iosBuildNumber = 22;
 
   /// Store identifiers used by the "Update Now" button.
   static const String androidPackage = 'com.varia.lifestyle'; // Play Store id
   static const String iosAppStoreId = '6810941305';           // App Store Connect "Apple ID" of Life Style Exposure
 
-  /// Legal pages (GitHub Pages, served from /docs on the main branch).
-  static const String privacyUrl = 'https://vaibhavghugase.github.io/LifeStyle/privacy.html';
-  static const String termsUrl = 'https://vaibhavghugase.github.io/LifeStyle/terms.html';
+  /// Legal pages (GitHub Pages, repo vaibhavghugase/lifestyle-policies).
+  static const String privacyUrl = 'https://vaibhavghugase.github.io/lifestyle-policies/privacy.html';
+  static const String termsUrl = 'https://vaibhavghugase.github.io/lifestyle-policies/terms.html';
 
   /// App Review demo login. Apple's reviewers cannot receive WhatsApp OTPs, so
   /// this number signs in with a fixed code to the "App Review" demo account.

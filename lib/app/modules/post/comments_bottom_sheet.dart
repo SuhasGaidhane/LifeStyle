@@ -77,10 +77,10 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
     setState(() => _sending = true);
 
     // Persist via the backend, then reload so THIS post shows the comment.
-    await _postCtrl?.addComment(widget.post.id, text);
+    final ok = await _postCtrl?.addComment(widget.post.id, text) ?? false;
     await _reload();
 
-    _textCtrl.clear();
+    if (ok) _textCtrl.clear(); // keep the text if it was blocked or failed
     _focusNode.unfocus();
 
     if (!mounted) return;

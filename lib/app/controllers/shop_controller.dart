@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../routes/app_routes.dart';
 import '../services/api_service.dart';
 import '../services/session_service.dart';
+import '../utils/store_policy.dart';
 import 'auth_controller.dart';
 import 'services_controller.dart';
 
@@ -53,8 +54,10 @@ class ShopController extends GetxController {
       Get.toNamed(AppRoutes.uploadPost);
     } else {
       Get.snackbar(
-        'Premium Access Required',
-        'List at least one shop on the portal to unlock posting.',
+        isAppStoreBuild ? 'For listed businesses' : 'Premium Access Required',
+        isAppStoreBuild
+            ? 'Posting is for businesses listed in the directory. Send a listing request from Add Shop.'
+            : 'List at least one shop on the portal to unlock posting.',
         snackPosition: SnackPosition.BOTTOM,
         duration: const Duration(seconds: 2),
       );
@@ -220,7 +223,66 @@ class ShopController extends GetxController {
   /// We pass the form data into the payment screen.
   void goToPayment() {
     if (!validateForm()) return;
+    if (isAppStoreBuild) {
+      submitListingRequest();
+      return;
+    }
     Get.toNamed(AppRoutes.payment);
+  }
+
+  /// iOS: sends the listing details to the admin panel (contact messages,
+  /// subject "Shop listing request: …"). The team follows up with the business
+  /// outside the app and creates the shop from the admin panel. No payment,
+  /// price or external purchase is shown in the app (App Store 3.1.1/3.1.3).
+  Future<void> submitListingRequest() async {
+    final u = _session.user;
+    final uid = _session.userId;
+    if (uid == null) {
+      Get.snackbar('Not logged in', 'Please log in again',
+          snackPosition: SnackPosition.BOTTOM);
+      return;
+    }
+    final mobile = (u?.mobile.isNotEmpty ?? false) ? u!.mobile : mobileCtrl.text.trim();
+    isSubmitting.value = true;
+    try {
+      await _api.submitContact({
+        'user_id': uid,
+        'name': ownerNameCtrl.text.trim(),
+        'mobile_number': mobile,
+        'email': emailCtrl.text.trim().isNotEmpty
+            ? emailCtrl.text.trim()
+            : '$mobile@lifestyle.app', // backend requires an email
+        'subject': 'Shop listing request: ${firmNameCtrl.text.trim()}',
+        'message': [
+          'SHOP LISTING REQUEST (iOS app)',
+          'Shop name: ${firmNameCtrl.text.trim()}',
+          'Owner: ${ownerNameCtrl.text.trim()}',
+          'Mobile: ${mobileCtrl.text.trim()}',
+          'Other number: ${otherMobileCtrl.text.trim().isEmpty ? '-' : otherMobileCtrl.text.trim()}',
+          'Email: ${emailCtrl.text.trim().isEmpty ? '-' : emailCtrl.text.trim()}',
+          'Address: ${addressCtrl.text.trim()}',
+          'State / City: ${selectedState.value} / ${selectedCity.value}',
+          'Services: ${selectedCategories.join(', ')} (ids ${_selectedServiceIds.join(', ')})',
+          'Description: ${descCtrl.text.trim().isEmpty ? '-' : descCtrl.text.trim()}',
+          'Requested by user ID: $uid',
+        ].join('\n'),
+      });
+      resetForm();
+      Get.until((route) => Get.currentRoute == AppRoutes.home);
+      Get.snackbar('Request sent',
+          'Thank you! Our team will contact you to set up your listing.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 4));
+    } on ApiException catch (e) {
+      Get.snackbar('Failed', e.message, snackPosition: SnackPosition.BOTTOM);
+    } catch (_) {
+      Get.snackbar('Network error', 'Could not send the request. Try again.',
+          snackPosition: SnackPosition.BOTTOM);
+    } finally {
+      isSubmitting.value = false;
+    }
   }
 
   /// Maps the selected service names to backend service ids.

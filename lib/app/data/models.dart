@@ -3,6 +3,8 @@
 // All models are simple and use dummy data for the prototype
 // =================================================================
 
+import '../utils/store_policy.dart';
+
 class UserModel {
   final String id;
   String name;
@@ -344,7 +346,8 @@ class ServiceCategory {
       name: (j['name'] ?? '').toString(),
       icon: _emoji[slug] ?? '🏷',
       iconUrl: isUrl ? rawIcon : '',
-      access: j['can_click'] == true || j['can_click'] == 1,
+      // On iOS every service is open (App Store 3.1.1, see store_policy.dart).
+      access: isAppStoreBuild || j['can_click'] == true || j['can_click'] == 1,
       cities: const [],
       shopsCount: int.tryParse(
               '${j['active_shops_count'] ?? j['shops_count'] ?? 0}') ??

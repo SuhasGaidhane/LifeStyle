@@ -31,8 +31,10 @@ of urban lifestyle shops, professionals and products in India.
 | Apple developer team | `C5RQGRY926` |
 | Firebase project | `lifestyle-exposure` (push notifications) |
 | Backend API | `https://dev.variaindia.com` (PHP REST API, not in this repo) |
-| Privacy policy | <https://dev.variaindia.com/privacy-policy.html> (listed in App Store Connect); also `docs/privacy.html`, served by GitHub Pages |
-| Terms of use | <https://vaibhavghugase.github.io/LifeStyle/terms.html> (from `docs/terms.html`) |
+| Privacy policy | <https://vaibhavghugase.github.io/lifestyle-policies/privacy.html> (App Store Connect and the app) |
+| Terms of use | <https://vaibhavghugase.github.io/lifestyle-policies/terms.html> |
+| Support / account deletion | <https://vaibhavghugase.github.io/lifestyle-policies/support.html>, `…/delete-account.html` |
+| Policy pages repo | `vaibhavghugase/lifestyle-policies` (GitHub Pages from `main`). Edit the pages there; `docs/*.html` here are old copies. |
 
 ---
 
@@ -109,6 +111,9 @@ They were added so the app passes App Review. Removing any of them is likely to 
 | **Privacy Policy and Terms links** | login screen, Profile tab | Required. The Terms contain the zero-tolerance clause Apple asks for. |
 | **App Store share link on iOS** | `utils/post_share.dart` | Apple rejects iOS apps that point users to Google Play. |
 | `NSLocationAlwaysAndWhenInUseUsageDescription`, `ITSAppUsesNonExemptEncryption=false` | `ios/Runner/Info.plist` | ITMS-90683, and it skips the encryption question on each upload. |
+| **UIScene lifecycle** | `ios/Runner/AppDelegate.swift`, `Info.plist` → `UIApplicationSceneManifest` | iOS 27 stops apps without it at launch (rejection of build 18, 9 Dec 2026). |
+| **No payments or paywall on iOS** | `utils/store_policy.dart` (`isAppStoreBuild`), Add Shop, `ShopController.submitListingRequest` | Guideline 3.1.1. On iOS premium services are open to all, Add Shop sends a free *listing request* (admin panel → Contact messages, subject `Shop listing request: …`), no prices. Android keeps Razorpay. Create the shop from the admin panel after the business pays. |
+| **Objectionable-word filter** | `utils/content_filter.dart`, used for posts and comments | Guideline 1.2 asks for filtering as well as report/block. |
 | iOS 15 minimum, iPhone only, Xcode 27 build | `project.pbxproj`, `ios/Podfile`, workflow `runs-on: xcode-27` | Apple's requirements from April 2027 (ITMS-90068 / ITMS-90725). |
 
 ---
@@ -129,7 +134,7 @@ Full guide: **[ios-testflight.md](ios-testflight.md)**. In short:
    check that they're still correct.
 
 **Build numbers** are `pubspec build number + workflow run number` unless you enter one, so
-they always go up. The current App Store build is **18**.
+they always go up. The current App Store build is **22**.
 
 ### In-app update prompt
 
@@ -172,6 +177,9 @@ to Play Console. Increase the build number (`+N` in `pubspec.yaml`) each time, a
 |---|---|
 | Oct 2026 and 3 Nov 2026 | Earlier submissions (build 6). Closed without approval. They used demo login `1234567890`/`123456`, which doesn't work on the server. |
 | 29 Nov 2026 | Builds 16 and 18 uploaded with the GitHub workflow. **Version 1.0 (build 18) submitted** with the compliance features above. Release setting: *automatically after approval*. |
+
+| 9 Dec 2026 | Build 18 **rejected**: 2.1 crash on launch (iOS 27, no UIScene) and 2.3.3 marketing screenshots. |
+| 12 Dec 2026 | **Build 22 submitted**: UIScene fix, no payments/paywall on iOS, word filter, new screenshots, corrected demo login, support/privacy URLs (lifestyle-policies), App Privacy label (11 data types), age-rating update, Mac/Vision Pro off. |
 
 Earlier rejection messages are in App Store Connect → the app → **App Review** (Resolution Center).
 
