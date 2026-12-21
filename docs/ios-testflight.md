@@ -9,9 +9,10 @@ TestFlight automatically.
 |---|---|
 | Bundle ID | `com.varia.lifestyle` |
 | Apple team ID | `C5RQGRY926` |
-| Signing files (private pack, never commit) | the handed-over `ios-signing` folder; the script's default location is `~/ios-signing` |
-| Distribution certificate expires | 29 Nov 2027 |
-| Provisioning profile `LifeStyle App Store` expires | 29 Nov 2027 |
+| Signing files (private pack, never commit) | `~/ios-signing-2026-12` on the release machine (`IOS_SIGNING_DIR=~/ios-signing-2026-12` for the script) |
+| Distribution certificate (ID `4F52WN4AWK`) expires | 21 Dec 2027 |
+| Provisioning profile `LifeStyle App Store 2026-12` expires | 21 Dec 2027 |
+| Secrets live on | `SuhasGaidhane/LifeStyle` → Settings → Secrets and variables → Actions |
 
 ### Build environment
 
@@ -51,7 +52,12 @@ App Store Connect and click **Add for Review**.
 
 ---
 
-## One-time setup (already done on 29 Nov 2026)
+## One-time setup (done on 29 Nov 2026, redone on 21 Dec 2026)
+
+On 21 Dec 2026 steps 2–5 were redone for `SuhasGaidhane/LifeStyle`: a new key and CSR in
+`~/ios-signing-2026-12`, the certificate and profile created with the App Store Connect API
+(key `H4NJ6MV544`), and all six secrets set. The older certificates (expiring Sep and Nov 2027)
+still exist, but their private keys are not in that folder.
 
 Run the commands in **Git Bash** from the project folder. The helper script
 `scripts/ios_signing.sh` writes everything to `~/ios-signing`.
@@ -105,7 +111,7 @@ Copies are kept in `~/ios-signing` as `APPSTORE_API_KEY_ID.txt`,
 
 ### 5. GitHub repository secrets
 
-<https://github.com/vaibhavghugase/LifeStyle/settings/secrets/actions> →
+<https://github.com/SuhasGaidhane/LifeStyle/settings/secrets/actions> →
 **New repository secret** for each:
 
 | Secret | Value (file in `~/ios-signing`) |
@@ -125,7 +131,7 @@ clip < ~/ios-signing/IOS_PROVISION_PROFILE_BASE64.txt
 
 ---
 
-## Renewing (before 29 Nov 2027)
+## Renewing (before 21 Dec 2027)
 
 When the certificate or profile expires the workflow stops with a clear error.
 
