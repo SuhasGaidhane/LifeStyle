@@ -109,20 +109,23 @@ class _AddShopScreenState extends State<AddShopScreen> {
             const SizedBox(height: 24),
             _sectionTitle('Select Type of Service'),
             const SizedBox(height: 6),
-            Obx(() => Text(
-                  isAppStoreBuild
-                      ? 'Choose the services your business offers. Our team will contact you to set up your listing.'
-                      : c.existingShops.value > 0
-                      ? 'You already have a shop — each additional service is ₹1000.'
-                      : 'First service ₹3000, every additional service +₹1000.',
-                  style: GoogleFonts.poppins(
-                      fontSize: 12, color: AppColors.textSecondary),
-                )),
+            // No Obx on iOS: an Obx that reads no observable throws ("improper
+            // use of GetX"), which release builds draw as a grey box that
+            // covered the whole service list below.
+            if (isAppStoreBuild)
+              _hint('Choose the services your business offers. Our team will contact you to set up your listing.')
+            else
+              Obx(() => _hint(c.existingShops.value > 0
+                  ? 'You already have a shop — each additional service is ₹1000.'
+                  : 'First service ₹3000, every additional service +₹1000.')),
             const SizedBox(height: 14),
-            Obx(() => Wrap(
+            Obx(() {
+              final categories = _services.categories;
+              if (categories.isEmpty) return _servicesPlaceholder();
+              return Wrap(
                   spacing: 8,
                   runSpacing: 10,
-                  children: _services.categories.map((cat) {
+                  children: categories.map((cat) {
                     final selected = c.isSelected(cat.name);
                     return InkWell(
                       onTap: () => c.toggleCategory(cat.name),
@@ -152,18 +155,21 @@ class _AddShopScreenState extends State<AddShopScreen> {
                                     ? Colors.white
                                     : AppColors.accentGreen),
                             const SizedBox(width: 6),
-                            Text(cat.name,
-                                style: GoogleFonts.poppins(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
-                                )),
+                            Flexible(
+                              child: Text(cat.name,
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                  )),
+                            ),
                           ],
                         ),
                       ),
                     );
                   }).toList(),
-                )),
+                );
+            }),
             const SizedBox(height: 24),
             // Pricing summary card (not on iOS: no prices, App Store 3.1.1)
             if (!isAppStoreBuild) Obx(() => Container(
@@ -247,6 +253,38 @@ class _AddShopScreenState extends State<AddShopScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _hint(String t) => Text(t,
+      style: GoogleFonts.poppins(fontSize: 12, color: AppColors.textSecondary));
+
+  /// Shown while the service list loads, or with a retry if it failed.
+  Widget _servicesPlaceholder() {
+    if (_services.isLoading.value) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(
+          child: SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2.5)),
+        ),
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: _hint(_services.error.value.isNotEmpty
+              ? _services.error.value
+              : 'No services available right now.'),
+        ),
+        TextButton.icon(
+          onPressed: _services.load,
+          icon: const Icon(Icons.refresh, size: 18),
+          label: const Text('Retry'),
+        ),
+      ],
     );
   }
 

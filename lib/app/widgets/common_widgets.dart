@@ -423,6 +423,7 @@ class BrandTextField extends StatelessWidget {
   final VoidCallback? onTap;
   final ValueChanged<String>? onChanged;
   final String? Function(String?)? validator;
+  final List<TextInputFormatter>? inputFormatters;
 
   const BrandTextField({
     super.key,
@@ -438,6 +439,7 @@ class BrandTextField extends StatelessWidget {
     this.onTap,
     this.onChanged,
     this.validator,
+    this.inputFormatters,
   });
 
   @override
@@ -466,6 +468,7 @@ class BrandTextField extends StatelessWidget {
           onTap: onTap,
           onChanged: onChanged,
           validator: validator,
+          inputFormatters: inputFormatters,
           style: GoogleFonts.dmSans(
             fontSize: 14,
             color: AppColors.textPrimary,
