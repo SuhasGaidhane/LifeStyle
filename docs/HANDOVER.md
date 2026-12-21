@@ -5,7 +5,8 @@ the app without help from the previous team.
 
 > **Secrets are not in this repository** (it is public). Passwords, signing keys,
 > the App Store Connect API key, and the server security findings are in a private
-> handover pack: the `ios-signing` folder, which includes `PRIVATE-HANDOVER.md`. Get it
+> handover pack: the `ios-signing` folder, which includes `PRIVATE-HANDOVER.md`. Since 21 Dec 2026 the iOS
+> releases are signed with the files in `ios-signing-2026-12` instead (see [ios-testflight.md](ios-testflight.md)). Get it
 > from the previous owner through a secure channel such as a password manager or an
 > encrypted drive.
 
@@ -24,7 +25,7 @@ of urban lifestyle shops, professionals and products in India.
 
 | | |
 |---|---|
-| Flutter package | `lifestyle`, version in `pubspec.yaml` (currently `1.0.0+15`) |
+| Flutter package | `lifestyle`, version in `pubspec.yaml` (currently `1.0.1+23`) |
 | iOS bundle ID | `com.varia.lifestyle` (iPhone only, iOS 15+) |
 | Android application ID | `com.varia.lifestyle` (minSdk 24, targetSdk 36) |
 | App Store app | "Life Style Exposure", Apple ID `6810941305` |
@@ -45,7 +46,7 @@ Transfer or share each of these at handover:
 | Service | What it's for | What to hand over |
 |---|---|---|
 | **Apple Developer / App Store Connect** (team C5RQGRY926) | Certificates, TestFlight, App Store listing | Add the new owner as a user (Admin or App Manager). Change the review contact on the version page. |
-| **GitHub** `vaibhavghugase/LifeStyle` | Code, iOS build workflow, Pages for the legal pages | Admin access, or transfer the repo. Repository secrets are copied over with it. |
+| **GitHub** `SuhasGaidhane/LifeStyle` (earlier `vaibhavghugase/LifeStyle`) | Code and the iOS build workflow. The legal pages are still published from `vaibhavghugase/lifestyle-policies` | Admin access. The six iOS secrets are set on `SuhasGaidhane/LifeStyle` (21 Dec 2026). |
 | **Backend server** `dev.variaindia.com` | API, database, admin data, privacy policy page | Server/hosting login and database access, from whoever runs it. |
 | **Firebase** `lifestyle-exposure` | Push notifications (FCM) | Add the new owner in Firebase console → Project settings → Users. |
 | **Razorpay** | Payments for shop listings | Dashboard access. API keys live on the server; the app gets `key_id` from it. |
@@ -134,7 +135,8 @@ Full guide: **[ios-testflight.md](ios-testflight.md)**. In short:
    check that they're still correct.
 
 **Build numbers** are `pubspec build number + workflow run number` unless you enter one, so
-they always go up. The current App Store build is **22**.
+they always go up. Version 1.0 (build 22) is on the App Store; build **23** (version 1.0.1) was uploaded on 21 Dec 2026.
+The workflow's run number restarted when releases moved to `SuhasGaidhane/LifeStyle`, so enter the build number by hand.
 
 ### In-app update prompt
 
@@ -166,7 +168,7 @@ to Play Console. Increase the build number (`+N` in `pubspec.yaml`) each time, a
 | Change banners, services, locations, pricing | Admin panel sections, or the database. |
 | Ask users to update | Admin panel → App Versions (see section 6). |
 | Answer users | Admin panel → Contact messages. They come from the in-app Contact Us screen. |
-| Renew iOS signing | The certificate and profile expire **29 Nov 2027**. See *Renewing* in [ios-testflight.md](ios-testflight.md). |
+| Renew iOS signing | The certificate and profile expire **21 Dec 2027**. See *Renewing* in [ios-testflight.md](ios-testflight.md). |
 | Apple developer membership | Renew every year, or the app is removed from sale. |
 
 ---
@@ -180,6 +182,7 @@ to Play Console. Increase the build number (`+N` in `pubspec.yaml`) each time, a
 
 | 9 Dec 2026 | Build 18 **rejected**: 2.1 crash on launch (iOS 27, no UIScene) and 2.3.3 marketing screenshots. |
 | 12 Dec 2026 | **Build 22 submitted**: UIScene fix, no payments/paywall on iOS, word filter, new screenshots, corrected demo login, support/privacy URLs (lifestyle-policies), App Privacy label (11 data types), age-rating update, Mac/Vision Pro off. |
+| 21 Dec 2026 | Version 1.0 live. iOS releases moved to `SuhasGaidhane/LifeStyle` with a new distribution certificate and profile. **Build 23 (1.0.1) uploaded**: keyboard closes after the 10-digit number and the 6-digit OTP, fixed the blank grey service list in Add Shop on iOS. |
 
 Earlier rejection messages are in App Store Connect → the app → **App Review** (Resolution Center).
 
