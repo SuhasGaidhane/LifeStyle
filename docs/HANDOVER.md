@@ -35,7 +35,7 @@ of urban lifestyle shops, professionals and products in India.
 | Privacy policy | <https://vaibhavghugase.github.io/lifestyle-policies/privacy.html> (App Store Connect and the app) |
 | Terms of use | <https://vaibhavghugase.github.io/lifestyle-policies/terms.html> |
 | Support / account deletion | <https://vaibhavghugase.github.io/lifestyle-policies/support.html>, `…/delete-account.html` |
-| Policy pages repo | `vaibhavghugase/lifestyle-policies` (GitHub Pages from `main`). Edit the pages there; `docs/*.html` here are old copies. |
+| Policy pages repo | `vaibhavghugase/lifestyle-policies` (GitHub Pages from `main`). Edit the pages there; `docs/*.html` here are old copies. `lifestyle-policies/` here is a copy of that repo (21 Dec 2026); the live pages are still served from vaibhavghugase's repo. |
 
 ---
 
