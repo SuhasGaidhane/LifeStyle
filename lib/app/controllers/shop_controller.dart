@@ -56,7 +56,9 @@ class ShopController extends GetxController {
       Get.snackbar(
         isAppStoreBuild ? 'For listed businesses' : 'Premium Access Required',
         isAppStoreBuild
-            ? 'Posting is for businesses listed in the directory. Send a listing request from Add Shop.'
+            ? (shopListingByRequest
+                ? 'Posting is for businesses listed in the directory. Send a listing request from Add Shop.'
+                : 'Posting is for businesses listed in the directory. Add your shop to start posting.')
             : 'List at least one shop on the portal to unlock posting.',
         snackPosition: SnackPosition.BOTTOM,
         duration: const Duration(seconds: 2),
@@ -223,7 +225,7 @@ class ShopController extends GetxController {
   /// We pass the form data into the payment screen.
   void goToPayment() {
     if (!validateForm()) return;
-    if (isAppStoreBuild) {
+    if (shopListingByRequest) {
       submitListingRequest();
       return;
     }

@@ -306,7 +306,9 @@ class PostController extends GetxController {
         Get.snackbar(
             isAppStoreBuild ? 'For listed businesses' : 'Premium Access Required',
             isAppStoreBuild
-                ? 'Posting is for businesses listed in the directory. Send a listing request from Add Shop.'
+                ? (shopListingByRequest
+                    ? 'Posting is for businesses listed in the directory. Send a listing request from Add Shop.'
+                    : 'Posting is for businesses listed in the directory. Add your shop to start posting.')
                 : 'List at least one shop on the portal to unlock posting.',
             snackPosition: SnackPosition.BOTTOM,
             duration: const Duration(seconds: 2));
