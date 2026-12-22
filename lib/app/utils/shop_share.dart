@@ -6,7 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/models.dart';
-import 'post_share.dart' show kAppPlayStoreLink;
+import 'post_share.dart' show kGetTheAppText;
 
 bool _isVideo(String url) {
   final u = url.toLowerCase().split('?').first;
@@ -68,7 +68,7 @@ String buildShopShareText(ShopModel s) {
   }
 
   b.writeln();
-  b.writeln('Get the app: $kAppPlayStoreLink');
+  b.writeln(kGetTheAppText);
   b.write('Shared via Life Style Exposure');
   return b.toString();
 }

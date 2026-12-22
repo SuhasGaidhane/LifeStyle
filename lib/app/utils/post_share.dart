@@ -17,11 +17,18 @@ String _shareExtFor(String url, {required bool isVideo}) {
   return 'jpg';
 }
 
-/// Store link shared alongside every post: App Store on iPhone, Play Store on
-/// Android (Apple rejects iOS apps that point users to Google Play).
-String get kAppPlayStoreLink => Platform.isIOS
-    ? 'https://apps.apple.com/app/id${ApiConfig.iosAppStoreId}'
-    : 'https://play.google.com/store/apps/details?id=com.varia.lifestyle&pcampaignid=web_share';
+/// Play Store page of the app.
+const String kPlayStoreLink =
+    'https://play.google.com/store/apps/details?id=${ApiConfig.androidPackage}&pcampaignid=web_share';
+
+/// App Store page of the app.
+const String kAppStoreLink =
+    'https://apps.apple.com/in/app/life-style-exposure/id${ApiConfig.iosAppStoreId}';
+
+/// Install links added to every shared post and shop. Both stores are listed on
+/// both platforms, so whoever receives the share can install on their phone.
+const String kGetTheAppText =
+    'Get the app\nAndroid: $kPlayStoreLink\niPhone: $kAppStoreLink';
 
 /// Builds the share caption: uploader details + description + app link.
 String buildPostShareText(PostModel p) {
@@ -44,7 +51,7 @@ String buildPostShareText(PostModel p) {
   }
 
   b.writeln();
-  b.writeln('Get the app: $kAppPlayStoreLink');
+  b.writeln(kGetTheAppText);
   b.write('Shared via Life Style Exposure');
   return b.toString();
 }

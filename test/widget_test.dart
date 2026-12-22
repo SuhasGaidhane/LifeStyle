@@ -5,7 +5,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lifestyle/app/data/api_config.dart';
+import 'package:lifestyle/app/data/models.dart';
 import 'package:lifestyle/app/utils/content_filter.dart';
+import 'package:lifestyle/app/utils/post_share.dart';
+import 'package:lifestyle/app/utils/shop_share.dart';
 
 void main() {
   group('App Review compliance', () {
@@ -65,9 +68,17 @@ void main() {
       }
     });
 
-    test('iOS share links do not point to Google Play', () {
-      final share = File('lib/app/utils/post_share.dart').readAsStringSync();
-      expect(share, contains('apps.apple.com'));
+    test('shared posts and shops carry both store links', () {
+      expect(kAppStoreLink,
+          'https://apps.apple.com/in/app/life-style-exposure/id6810941305');
+      expect(kPlayStoreLink,
+          startsWith('https://play.google.com/store/apps/details?id=com.varia.lifestyle'));
+      final post = buildPostShareText(PostModel.fromJson({'id': 1, 'description': 'New arrivals'}));
+      final shop = buildShopShareText(ShopModel.fromJson({'id': 1, 'firm_name': 'Demo Salon'}));
+      for (final text in [post, shop]) {
+        expect(text, contains(kAppStoreLink));
+        expect(text, contains(kPlayStoreLink));
+      }
     });
   });
 }

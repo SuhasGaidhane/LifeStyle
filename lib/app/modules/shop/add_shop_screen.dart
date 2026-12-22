@@ -113,11 +113,12 @@ class _AddShopScreenState extends State<AddShopScreen> {
             // use of GetX"), which release builds draw as a grey box that
             // covered the whole service list below.
             if (isAppStoreBuild)
-              _hint('Choose the services your business offers. Our team will contact you to set up your listing.')
-            else
-              Obx(() => _hint(c.existingShops.value > 0
-                  ? 'You already have a shop — each additional service is ₹1000.'
-                  : 'First service ₹3000, every additional service +₹1000.')),
+              _hint('Choose the services your business offers. Our team will contact you to set up your listing.'),
+            // Price hint, hidden for now:
+            // else
+            //   Obx(() => _hint(c.existingShops.value > 0
+            //       ? 'You already have a shop — each additional service is ₹1000.'
+            //       : 'First service ₹3000, every additional service +₹1000.')),
             const SizedBox(height: 14),
             Obx(() {
               final categories = _services.categories;
