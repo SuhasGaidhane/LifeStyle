@@ -842,30 +842,10 @@ class _PostCardState extends State<_PostCard> {
                 Expanded(
                   child: p.description.isEmpty
                       ? const SizedBox.shrink()
-                      : RichText(
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          text: TextSpan(
-                            style: GoogleFonts.dmSans(
-                              fontSize: 12.5,
-                              color: AppColors.textPrimary,
-                              height: 1.4,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: '${p.userName}  ',
-                                style:
-                                    const TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              TextSpan(
-                                text: p.description,
-                                style: TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                            ],
-                          ),
+                      : _PostDescription(
+                          key: ValueKey('desc-${p.id}'),
+                          userName: p.userName,
+                          text: p.description,
                         ),
                 ),
                 const SizedBox(width: 10),
@@ -912,6 +892,85 @@ class _PostCardState extends State<_PostCard> {
 // ─────────────────────────────────────────────────────────────────────────────
 // ACTION BUTTON
 // ─────────────────────────────────────────────────────────────────────────────
+/// Post caption: uploader name + description, cut to 3 lines. When it is
+/// longer, a small "Read more" / "Read less" link toggles the full text.
+class _PostDescription extends StatefulWidget {
+  const _PostDescription({super.key, required this.userName, required this.text});
+
+  final String userName;
+  final String text;
+
+  @override
+  State<_PostDescription> createState() => _PostDescriptionState();
+}
+
+class _PostDescriptionState extends State<_PostDescription> {
+  static const int _maxLines = 3;
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final span = TextSpan(
+      style: GoogleFonts.dmSans(
+        fontSize: 12.5,
+        color: AppColors.textPrimary,
+        height: 1.4,
+      ),
+      children: [
+        TextSpan(
+          text: '${widget.userName}  ',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        TextSpan(
+          text: widget.text,
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+
+    return LayoutBuilder(builder: (context, constraints) {
+      // Does the caption need more than 3 lines at this width?
+      final painter = TextPainter(
+        text: span,
+        maxLines: _maxLines,
+        textDirection: Directionality.of(context),
+      )..layout(maxWidth: constraints.maxWidth);
+      final isLong = painter.didExceedMaxLines;
+      painter.dispose();
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RichText(
+            text: span,
+            maxLines: _expanded ? null : _maxLines,
+            overflow: _expanded ? TextOverflow.clip : TextOverflow.ellipsis,
+          ),
+          if (isLong)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 2),
+                child: Text(
+                  _expanded ? 'Read less' : 'Read more',
+                  style: GoogleFonts.dmSans(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    });
+  }
+}
+
 class _ActionButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;

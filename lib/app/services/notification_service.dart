@@ -48,7 +48,12 @@ class NotificationService extends GetxService {
       // 1. Permission (iOS + Android 13+).
       await messaging.requestPermission(alert: true, badge: true, sound: true);
 
-      // 2. Local notifications (used to render foreground messages).
+      // 2. Foreground display. iOS: the system shows the notification itself.
+      //    Android: it doesn't, so a local notification is shown instead.
+      if (Platform.isIOS) {
+        await messaging.setForegroundNotificationPresentationOptions(
+            alert: true, badge: true, sound: true);
+      }
       await _initLocalNotifications();
 
       // 3. Foreground messages → show a local notification.
@@ -59,21 +64,54 @@ class NotificationService extends GetxService {
       final initial = await messaging.getInitialMessage();
       if (initial != null) _onOpened(initial);
 
-      // 5. Token — cache it and push to the backend when logged in.
-      token = await messaging.getToken();
-      if (token != null) await _syncToken(token!);
+      // 5. Token: listen for refreshes first, then fetch it and push it to
+      //    the backend when logged in. A failure here must not skip step 6.
       messaging.onTokenRefresh.listen((t) {
         token = t;
         _syncToken(t);
       });
-
-      // 6. Subscribe to the broadcast topic so backend can notify everyone
-      //    (e.g. new posts) with a single call.
-      await messaging.subscribeToTopic('all_users');
     } catch (e) {
       debugPrint('NotificationService init failed: $e');
     }
+    await _fetchToken();
+
+    // 6. Subscribe to the broadcast topic so backend can notify everyone
+    //    (e.g. new posts) with a single call.
+    try {
+      await FirebaseMessaging.instance.subscribeToTopic('all_users');
+    } catch (e) {
+      debugPrint('FCM topic subscribe failed: $e');
+    }
     return this;
+  }
+
+  /// Gets this device's FCM token, caches it and sends it to the backend.
+  /// On iOS the FCM token needs the APNs token, which arrives a moment after
+  /// launch: asking before that fails, so wait for it (up to 10 s) first.
+  Future<String?> _fetchToken() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      if (Platform.isIOS) {
+        String? apns = await messaging.getAPNSToken();
+        for (var i = 0; apns == null && i < 20; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          apns = await messaging.getAPNSToken();
+        }
+        if (apns == null) {
+          debugPrint('FCM: no APNs token yet; will retry at login/next launch');
+          return null;
+        }
+      }
+      final t = await messaging.getToken();
+      if (t != null) {
+        token = t;
+        await _syncToken(t);
+      }
+      return t;
+    } catch (e) {
+      debugPrint('FCM getToken failed: $e');
+      return null;
+    }
   }
 
   Future<void> _initLocalNotifications() async {
@@ -96,6 +134,7 @@ class NotificationService extends GetxService {
   }
 
   void _showForeground(RemoteMessage message) {
+    if (Platform.isIOS) return; // iOS already shows it (see init step 2)
     final n = message.notification;
     if (n == null) return; // data-only → skip (or handle silently)
     _fln.show(
@@ -142,6 +181,10 @@ class NotificationService extends GetxService {
   /// Call right after a successful login so the token is attached to the
   /// freshly logged-in user.
   Future<void> syncTokenAfterLogin() async {
-    if (token != null) await _syncToken(token!);
+    if (token != null) {
+      await _syncToken(token!);
+    } else {
+      await _fetchToken(); // not fetched yet (or failed at launch): try now
+    }
   }
 }

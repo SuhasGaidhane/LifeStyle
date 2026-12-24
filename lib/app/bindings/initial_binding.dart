@@ -30,9 +30,8 @@ class InitialBinding extends Bindings {
     Get.put(BannersController(), permanent: true);
 
     // Push notifications — depends on ApiService + SessionService above.
-    // Async init runs in the background; registration completes when ready.
-    Get.putAsync<NotificationService>(
-        () => NotificationService().init(),
-        permanent: true);
+    // Registered at once so login can always reach it; init() (permission
+    // prompt, token fetch) runs in the background.
+    Get.put(NotificationService(), permanent: true).init();
   }
 }
